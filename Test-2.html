@@ -1,0 +1,755 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CANSRU Projects Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f4f7fb;
+      padding: 20px;
+      color: #222;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #003366, #00509e);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    .header h1 {
+      font-size: 30px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .card h2 {
+      color: #00509e;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      font-size: 32px;
+      font-weight: bold;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .chart-box {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      height: 400px;
+    }
+
+    .table-container {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      overflow-x: auto;
+    }
+
+    .search-box {
+      margin-bottom: 15px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    table th,
+    table td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    table th {
+      background: #00509e;
+      color: white;
+      position: sticky;
+      top: 0;
+    }
+
+    tr:hover {
+      background: #f1f6ff;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: white;
+      font-weight: bold;
+    }
+
+    .Emergency { background: #d9534f; }
+    .RunningRoutine { background: #28a745; }
+    .DryDock { background: #6f42c1; }
+    .Afloat { background: #17a2b8; }
+    .General { background: #fd7e14; }
+    .CAT1 { background: #343a40; }
+    .GC { background: #6610f2; }
+    .Other { background: #20c997; }
+    .Unidentified { background: #6c757d; }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>CANSRU Projects Dashboard</h1>
+    <p>Project Monitoring & Analytics Dashboard</p>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h2>Total Projects</h2>
+      <p id="totalProjects"></p>
+    </div>
+
+    <div class="card">
+      <h2>Emergency Projects</h2>
+      <p id="emergencyProjects"></p>
+    </div>
+
+    <div class="card">
+      <h2>Running/Routine</h2>
+      <p id="runningProjects"></p>
+    </div>
+
+    <div class="card">
+      <h2>Afloat Projects</h2>
+      <p id="afloatProjects"></p>
+    </div>
+
+   <div class="card">
+      <h2>Cat1 Projects</h2>
+      <p id="cat1Projects"></p>
+    </div>
+
+    <div class="card">
+      <h2>Dry Dock Projects</h2>
+      <p id="dryDockProjects"></p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="chart-box">
+      <h3>Projects by Type</h3>
+      <canvas id="typeChart"></canvas>
+    </div>
+
+    <div class="chart-box">
+      <h3>Projects by Manager</h3>
+      <canvas id="managerChart"></canvas>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search by Project No, Vessel, Manager or Type...">
+    </div>
+
+    <table id="projectTable">
+      <thead>
+        <tr>
+          <th>S No</th>
+          <th>Project No</th>
+          <th>Project Name</th>
+          <th>Project Manager</th>
+          <th>Project Type</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+<script>
+const projects = [
+  { sno: 1, projectNo: 'RA.0001', name: 'MV SINDHU', manager: 'SANDEEP K G', type: 'Unidentified' },
+  { sno: 2, projectNo: 'RA.0002', name: 'MV RAJHANS', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 3, projectNo: 'RA.0003', name: 'MV RAJHANS', manager: 'SANDEEP K G', type: 'Unidentified' },
+  { sno: 4, projectNo: 'RA.0004', name: 'MV LAPATHY', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 5, projectNo: 'RA.0005', name: 'MV NORTH BAY', manager: 'ARUNDAS K', type: 'Emergency' },
+  { sno: 6, projectNo: 'RA.0006', name: 'MV PILOPANJA', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 7, projectNo: 'RA.0007', name: 'MV LAPATHY', manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified' },
+  { sno: 8, projectNo: 'RA.0008', name: 'MV LAWRENCE', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 9, projectNo: 'RA.0009', name: 'MV PILOBHABI', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 10, projectNo: 'RA.0010', name: 'MV NARCONDAM', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 11, projectNo: 'RA.0011', name: 'MV HAWABILL', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 12, projectNo: 'RA.0012', name: 'MV DUGONG', manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified' },
+  { sno: 13, projectNo: 'RA.0013', name: 'MV MUS', manager: 'ROSHAN C KAMATH', type: 'Unidentified' },
+  { sno: 14, projectNo: 'RA.0014', name: 'MV MAINA', manager: 'ANOOP M B', type: 'Emergency' },
+  { sno: 15, projectNo: 'RA.0015', name: 'MV AUSTIN V', manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified' },
+  { sno: 16, projectNo: 'RA.0016', name: 'MV KARMATANG', manager: 'SUJITH S', type: 'Unidentified' },
+  { sno: 17, projectNo: 'RA.0017', name: 'MT ANGAD', manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified' },
+  { sno: 18, projectNo: 'RA.0018', name: 'ML MAYA', manager: 'ANOOP M B', type: 'Emergency' },
+  { sno: 19, projectNo: 'RA.0019', name: 'MV BADAM', manager: 'SUJITH S', type: 'Unidentified' },
+  { sno: 20, projectNo: 'RA.0020', name: 'MV BADAM', manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified' },
+  { sno: 21, projectNo: 'RA.0021', name: 'MV NALANDA', manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified' },
+  { sno: 22, projectNo: 'RA.0022', name: 'MV PADAUK', manager: 'SUJITH S', type: 'Unidentified' },
+  { sno: 23, projectNo: 'RA.0023', name: 'MV GALATHIA', manager: 'ARUNDAS K', type: 'Emergency' },
+  { sno: 24, projectNo: 'RA.0024', name: 'MV AUSTIN-III', manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 25, projectNo: 'RA.0025',  name: 'MV DUGONG',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 26, projectNo: 'RA.0026',  name: 'MV MOHIT',  manager: 'SREEHARI G', type: 'Unidentified'},
+{ sno: 27, projectNo: 'RA.0027',  name: 'MV PANIGHAT',  manager: 'JOSEPH M ESTHAPPANU', type: 'Afloat'},
+{ sno: 28, projectNo: 'RA.0028',  name: 'MV HORNBILL',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 29, projectNo: 'RA.0029',  name: 'MV SINDHU',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 30, projectNo: 'RA.0030',  name: 'OTHER PROCUREMENT OF CAT-1 ITEMS FOR DSS',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 31, projectNo: 'RA.0031',  name: 'MV PILOMILLOW',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 32, projectNo: 'RA.0032',  name: 'MV JOLLY BUOY',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 33, projectNo: 'RA.0033',  name: 'MV RAJHANS',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 34, projectNo: 'RA.0034',  name: 'MV RAJHANS',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 35, projectNo: 'RA.0035',  name: 'MV HORNBILL',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 36, projectNo: 'RA.0036',  name: 'MV KARMATANG',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 37, projectNo: 'RA.0037',  name: 'MV MUS',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 38, projectNo: 'RA.0038',  name: 'MV BAMBOOKA',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 39, projectNo: 'RA.0039',  name: 'MV STRAIT ISLAND',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 40, projectNo: 'RA.0040',  name: 'MV STRAIT ISLAND',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 41, projectNo: 'RA.0041',  name: 'MV LAWRENCE',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 42, projectNo: 'RA.0042',  name: 'MV CAMPBELL BAY',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 43, projectNo: 'RA.0043',  name: 'MV DERING',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 44, projectNo: 'RA.0044',  name: 'MV STRAIT ISLAND',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 45, projectNo: 'RA.0045',  name: 'MV LONG ISLAND',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 46, projectNo: 'RA.0046',  name: 'MV MUS',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 47, projectNo: 'RA.0047',  name: 'MV BHARAT SEEMA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 48, projectNo: 'RA.0048',  name: 'MV BHARAT SEEMA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 49, projectNo: 'RA.0049',  name: 'MV LONG ISLAND',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 50, projectNo: 'RA.0050',  name: 'MV STRAIT ISLAND',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 51, projectNo: 'RA.0051',  name: 'MV STRAIT ISLAND',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 52, projectNo: 'RA.0052',  name: 'MV RANICHANGA',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 53, projectNo: 'RA.0053',  name: 'MV KATCHAL',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 54, projectNo: 'RA.0054',  name: 'OTHER DSS - MARINE DOCKYARD GENERAL',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 55, projectNo: 'RA.0055',  name: 'MV DSS VESSELS',  manager: 'SREEHARI G', type: 'Unidentified'},
+{ sno: 56, projectNo: 'RA.0056',  name: 'MV RANILAKSHMI',  manager: 'SREYAS UB', type: 'Running/Routine'},
+{ sno: 57, projectNo: 'RA.0057',  name: 'MT ANDAMAN',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 58, projectNo: 'RA.0058',  name: 'MV RANGAT',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 59, projectNo: 'RA.0059',  name: 'MV RANGAT',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 60, projectNo: 'RA.0060',  name: 'MV KARMATANG',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 61, projectNo: 'RA.0061',  name: 'MV PILOBHABI',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 62, projectNo: 'RA.0062',  name: 'MV SHER ALI',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 63, projectNo: 'RA.0063',  name: 'MV PADAUK',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 64, projectNo: 'RA.0064',  name: 'MV HORNBILL',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 65, projectNo: 'RA.0065',  name: 'MV RANILAKSHMI',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 66, projectNo: 'RA.0066',  name: 'MV SHOMPEN',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 67, projectNo: 'RA.0067',  name: 'MV MUS',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 68, projectNo: 'RA.0068',  name: 'MV BADAM',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 69, projectNo: 'RA.0069',  name: 'MV BAMBOOKA',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 70, projectNo: 'RA.0070',  name: 'MV KAMORTA',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 71, projectNo: 'RA.0071',  name: 'MV SHOMPEN',  manager: 'SREEHARI G', type: 'Unidentified'},
+{ sno: 72, projectNo: 'RA.0072',  name: 'MV RANICHANGA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 73, projectNo: 'RA.0073',  name: 'MV RANILAKSHMI',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 74, projectNo: 'RA.0074',  name: 'OTHER PROCUREMENT OF CAT-1 ITEMS FOR DSS',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 75, projectNo: 'RA.0075',  name: 'MV AUSTIN V',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 76, projectNo: 'RA.0076',  name: 'MV RANGAT',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 77, projectNo: 'RA.0077',  name: 'MV WANDOOR',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 78, projectNo: 'RA.0078',  name: 'MV BHARAT SEEMA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 79, projectNo: 'RA.0079',  name: 'MV SINDHU',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 80, projectNo: 'RA.0080',  name: 'WB KALAPANI',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 81, projectNo: 'RA.0081',  name: 'MV KAMORTA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 82, projectNo: 'RA.0082',  name: 'MV NORTH PASSAGE',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 83, projectNo: 'RA.0083',  name: 'MV DERING',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 84, projectNo: 'RA.0084',  name: 'MV RAJHANS',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 85, projectNo: 'RA.0085',  name: 'MV RAJHANS',  manager: '', type: 'Emergency'},
+{ sno: 86, projectNo: 'RA.0086',  name: 'MV SINDHU',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 87, projectNo: 'RA.0087',  name: 'MV BHARAT SEEMA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 88, projectNo: 'RA.0088',  name: 'MV RANILAKSHMI',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 89, projectNo: 'RA.0089',  name: 'MV BAMBOOKA',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 90, projectNo: 'RA.0090',  name: 'MV CAMPBELL BAY',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 91, projectNo: 'RA.0091',  name: 'MV STRAIT ISLAND',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 92, projectNo: 'RA.0092',  name: 'PL M V NALANDA',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 93, projectNo: 'RA.0093',  name: 'MV LAWRENCE',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 94, projectNo: 'RA.0094',  name: 'MV BARATANG',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 95, projectNo: 'RA.0095',  name: 'MV NARCONDAM',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 96, projectNo: 'RA.0096',  name: 'MV CAMPBELL BAY',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 97, projectNo: 'RA.0097',  name: 'MV PILOBHABI',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 98, projectNo: 'RA.0098',  name: 'MV PILOPANJA',  manager: 'ARJUN U', type: 'Unidentified'},
+{ sno: 99, projectNo: 'RA.0099',  name: 'MV LAPATHY',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 100, projectNo: 'RA.0100',  name: 'MV PILOMILLOW',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 101, projectNo: 'RA.0101',  name: 'MV JOLLY BUOY',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 102, projectNo: 'RA.0102',  name: 'MV DUGONG',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 103, projectNo: 'RA.0103',  name: 'MV NORTH PASSAGE',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 104, projectNo: 'RA.0104',  name: 'MV RANICHANGA',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 105, projectNo: 'RA.0105',  name: 'MV MUS',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 106, projectNo: 'RA.0106',  name: 'MV CHOULDARI',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 107, projectNo: 'RA.0107',  name: 'MV HUTBAY',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 108, projectNo: 'RA.0108',  name: 'MV DSS VESSELS',  manager: 'ARJUN U', type: 'Unidentified'},
+{ sno: 109, projectNo: 'RA.0109',  name: 'MV BHARAT SEEMA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 110, projectNo: 'RA.0110',  name: 'MV KATCHAL',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 111, projectNo: 'RA.0111',  name: 'MV AUSTIN IV',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 112, projectNo: 'RA.0112',  name: 'MV PADAUK',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 113, projectNo: 'RA.0113',  name: 'MV JOLLY BUOY',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 114, projectNo: 'RA.0114',  name: 'ML RAMAKRISHNA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 115, projectNo: 'RA.0115',  name: 'MV PILOMILLOW',  manager: 'ROSHAN C KAMATH', type: 'Unidentified'},
+{ sno: 116, projectNo: 'RA.0116',  name: 'MV JUHI',  manager: 'ARJUN U', type: 'Unidentified'},
+{ sno: 117, projectNo: 'RA.0117',  name: 'MV JOLLY BUOY',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 118, projectNo: 'RA.0118',  name: 'MV PILOMILLOW',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 119, projectNo: 'RA.0119',  name: 'PL M V NALANDA',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 120, projectNo: 'RA.0120',  name: 'MV LONG ISLAND',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 121, projectNo: 'RA.0121',  name: 'MV KARMATANG',  manager: 'ARJUN U', type: 'Unidentified'},
+{ sno: 122, projectNo: 'RA.0122',  name: 'MV LAPATHY',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 123, projectNo: 'RA.0123',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 124, projectNo: 'RA.0124',  name: 'MV KADAMTALA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 125, projectNo: 'RA.0125',  name: 'MV HARRIET',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 126, projectNo: 'RA.0126',  name: 'MV STRAIT ISLAND',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 127, projectNo: 'RA.0127',  name: 'MV KAMORTA',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 128, projectNo: 'RA.0128',  name: 'MV AUSTIN IV',  manager: 'ARJUN U', type: 'Unidentified'},
+{ sno: 129, projectNo: 'RA.0129',  name: 'MV PILOBHABI',  manager: 'ARJUN U', type: 'Unidentified'},
+{ sno: 130, projectNo: 'RA.0130',  name: 'MV NORTH BAY',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 131, projectNo: 'RA.0131',  name: 'MV DUGONG',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 132, projectNo: 'RA.0132',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 133, projectNo: 'RA.0133',  name: 'MV CHOULDARI',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 134, projectNo: 'RA.0134',  name: 'MV WANDOOR',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 135, projectNo: 'RA.0135',  name: 'MV DERING',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 136, projectNo: 'RA.0136',  name: 'MV LAPATHY',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 137, projectNo: 'RA.0137',  name: 'MV MUS',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 138, projectNo: 'RA.0138',  name: 'MV BHARAT SEEMA',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 139, projectNo: 'RA.0139',  name: 'MV STRAIT ISLAND',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 140, projectNo: 'RA.0140',  name: 'MV NORTH PASSAGE',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 141, projectNo: 'RA.0141',  name: 'MV KATCHAL',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 142, projectNo: 'RA.0142',  name: 'MV WANDOOR',  manager: 'ARUNDAS K', type: 'Emergency'},
+{ sno: 143, projectNo: 'RA.0143',  name: 'MV BAMBOOKA',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 144, projectNo: 'RA.0144',  name: 'MV RANILAKSHMI',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 145, projectNo: 'RA.0145',  name: 'MV KAMORTA',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 146, projectNo: 'RA.0146',  name: 'MV BARATANG',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 147, projectNo: 'RA.0147',  name: 'MV HUTBAY',  manager: 'SANDEEP K G', type: 'Running/Routine'},
+{ sno: 148, projectNo: 'RA.0148',  name: 'MV CAMPBELL BAY',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 149, projectNo: 'RA.0149',  name: 'MV CHOULDARI',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 150, projectNo: 'RA.0150',  name: 'MV RANICHANGA',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 151, projectNo: 'RA.0151',  name: 'MV RANILAKSHMI',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 152, projectNo: 'RA.0152',  name: 'MV LONG ISLAND',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 153, projectNo: 'RA.0153',  name: 'MV RANILAKSHMI',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 154, projectNo: 'RA.0154',  name: 'MV BAMBOOKA',  manager: 'SUJITH S', type: 'Unidentified'},
+{ sno: 155, projectNo: 'RA.0155',  name: 'MV LONG ISLAND',  manager: 'SANDEEP K G', type: 'Unidentified'},
+{ sno: 156, projectNo: 'RA.0156',  name: 'MV WANDOOR',  manager: 'KVVNS SAI VARUN', type: 'Dry Dock'},
+{ sno: 157, projectNo: 'RA.0157',  name: 'MV BAMBOOKA',  manager: 'SREYAS UB', type: 'Unidentified'},
+{ sno: 158, projectNo: 'RA.0158',  name: 'PL M V NALANDA',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 159, projectNo: 'RA.0159',  name: 'MV MOHIT',  manager: 'JOSEPH M ESTHAPPANU', type: 'Unidentified'},
+{ sno: 160, projectNo: 'RA.0160',  name: 'MV HUTBAY',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 161, projectNo: 'RA.0161',  name: 'MV SINDHU',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 162, projectNo: 'RA.0162',  name: 'MV RANGAT',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 163, projectNo: 'RA.0163',  name: 'MV PILOBHABI',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 164, projectNo: 'RA.0164',  name: 'MV PILOMILLOW',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 165, projectNo: 'RA.0165',  name: 'MV SHOMPEN',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 166, projectNo: 'RA.0166',  name: 'ML MAYA',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 167, projectNo: 'RA.0167',  name: 'MV PANIGHAT',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 168, projectNo: 'RA.0168',  name: 'MV AUSTIN V',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 169, projectNo: 'RA.0169',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 170, projectNo: 'RA.0170',  name: 'MV HUTBAY',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 171, projectNo: 'RA.0171',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Afloat'},
+{ sno: 172, projectNo: 'RA.0172',  name: 'MV KAMORTA',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 173, projectNo: 'RA.0173',  name: 'MV JOLLY BUOY',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 174, projectNo: 'RA.0174',  name: 'MV PILOBHABI',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 175, projectNo: 'RA.0175',  name: 'MV BADAM',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 176, projectNo: 'RA.0176',  name: 'OTHER GENERAL REPAIR 2ND QTR 2023',  manager: 'SANDEEP K G', type: 'General'},
+{ sno: 177, projectNo: 'RA.0177',  name: 'MV RAJHANS',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 178, projectNo: 'RA.0178',  name: 'MV BARATANG',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 179, projectNo: 'RA.0179',  name: 'MV BARATANG',  manager: 'ANOOP M B', type: 'Dry Dock'},
+{ sno: 180, projectNo: 'RA.0180',  name: 'MV SADDLE',  manager: 'SANDEEP K G', type: 'Emergency'},
+{ sno: 181, projectNo: 'RA.0181',  name: 'MV NARCONDAM',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 182, projectNo: 'RA.0182',  name: 'MV NALANDA',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 183, projectNo: 'RA.0183',  name: 'MV ONGE',  manager: 'SREYAS UB', type: 'Afloat'},
+{ sno: 184, projectNo: 'RA.0184',  name: 'MV NORTH PASSAGE',  manager: 'JOSEPH M ESTHAPPANU', type: 'Running/Routine'},
+{ sno: 185, projectNo: 'RA.0185',  name: 'MV HUTBAY',  manager: 'SANDEEP K G', type: 'Running/Routine'},
+{ sno: 186, projectNo: 'RA.0186',  name: 'ML KAMAL',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 187, projectNo: 'RA.0187',  name: 'MV KATCHAL',  manager: 'SANDEEP K G', type: 'Running/Routine'},
+{ sno: 188, projectNo: 'RA.0188',  name: 'OTHER EMERGENCY REPAIRS 3Q 2023-24',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 189, projectNo: 'RA.0189',  name: 'MV STRAIT ISLAND',  manager: 'SANDEEP K G', type: 'Running/Routine'},
+{ sno: 190, projectNo: 'RA.0190',  name: 'MV PILOPANJA',  manager: 'SUJITH S', type: 'Dry Dock'},
+{ sno: 191, projectNo: 'RA.0191',  name: 'MV STRAIT ISLAND',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 192, projectNo: 'RA.0192',  name: 'MV KAMORTA',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 193, projectNo: 'RA.0193',  name: 'MV PILOBHABI',  manager: 'SANDEEP K G', type: 'Afloat'},
+{ sno: 194, projectNo: 'RA.0194',  name: 'MV PILOPANJA',  manager: 'SANDEEP K G', type: 'Afloat'},
+{ sno: 195, projectNo: 'RA.0195',  name: 'MV CHOULDARI',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 196, projectNo: 'RA.0196',  name: 'MV RANGAT',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 197, projectNo: 'RA.0197',  name: 'MV SINDHU',  manager: 'SUJITH S', type: 'Afloat'},
+{ sno: 198, projectNo: 'RA.0198',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Dry Dock'},
+{ sno: 199, projectNo: 'RA.0199',  name: 'MV BHARAT SEEMA',  manager: 'ANOOP M B', type: 'Unidentified'},
+{ sno: 200, projectNo: 'RA.0200',  name: 'MV RANILAKSHMI',  manager: 'SREYAS UB', type: 'Dry Dock'},
+{ sno: 201, projectNo: 'RA.0201',  name: 'MV BAMBOOKA',  manager: 'SUJITH S', type: 'Dry Dock'},
+{ sno: 202, projectNo: 'RA.0202',  name: 'MV KAMORTA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 203, projectNo: 'RA.0203',  name: 'MV KATCHAL',  manager: 'ARJUN U', type: 'Dry Dock'},
+{ sno: 204, projectNo: 'RA.0204',  name: 'OTHER EMERGENCY REPAIR 4 QTR 2023-24',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 205, projectNo: 'RA.0205',  name: 'MV PILOPANJA',  manager: 'ARJUN U', type: 'Running/Routine'},
+{ sno: 206, projectNo: 'RA.0206',  name: 'MV SINDHU',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 207, projectNo: 'RA.0207',  name: 'MV NALANDA(GURANTEE CLAIM)',  manager: 'ANOOP M B', type: 'GC'},
+{ sno: 208, projectNo: 'RA.0208',  name: 'MV LONG ISLAND',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 209, projectNo: 'RA.0209',  name: 'MV RANGAT',  manager: 'KVVNS SAI VARUN', type: 'Dry Dock'},
+{ sno: 210, projectNo: 'RA.0210',  name: 'MV RANICHANGA',  manager: 'RICHARD AUGUSTINE', type: 'Dry Dock'},
+{ sno: 211, projectNo: 'RA.0211',  name: 'MV JOLLY BUOY',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 212, projectNo: 'RA.0212',  name: 'EMERGENCY REPAIR 1ST QUARTER 2024-25',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 213, projectNo: 'RA.0213',  name: 'MV CHOULDARI',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 214, projectNo: 'RA.0214',  name: 'OTHER CAT-1 SPARE SUPPLY 2024-25',  manager: 'SANDEEP K G', type: 'CAT-1'},
+{ sno: 215, projectNo: 'RA.0215',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 216, projectNo: 'RA.0216',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Dry Dock'},
+{ sno: 217, projectNo: 'RA.0217',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Dry Dock'},
+{ sno: 218, projectNo: 'RA.0218',  name: 'MT ANDAMAN',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 219, projectNo: 'RA.0219',  name: 'MV PILOMILLOW',  manager: 'SANDEEP K G', type: 'Running/Routine'},
+{ sno: 220, projectNo: 'RA.0220',  name: 'MV KALIGHAT',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 221, projectNo: 'RA.0221',  name: 'MV CHUGLAM',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 222, projectNo: 'RA.0222',  name: 'MV NALANDA',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 223, projectNo: 'RA.0223',  name: 'MV RAJHANS',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 224, projectNo: 'RA.0224',  name: 'MV LONG ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 225, projectNo: 'RA.0225',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 226, projectNo: 'RA.0226',  name: 'MV CHOULDARI',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 227, projectNo: 'RA.0227',  name: 'MV KAMORTA',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 228, projectNo: 'RA.0228',  name: 'MV BARATANG',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 229, projectNo: 'RA.0229',  name: 'MV BHARAT SEEMA',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 230, projectNo: 'RA.0230',  name: 'MV KAMORTA',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 231, projectNo: 'RA.0231',  name: 'MV PILOMILLOW',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 232, projectNo: 'RA.0232',  name: 'MV KALIGHAT',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 233, projectNo: 'RA.0233',  name: 'MV RANILAKSHMI',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 234, projectNo: 'RA.0234',  name: 'MV HUTBAY',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 235, projectNo: 'RA.0235',  name: 'MV JOLLY BUOY',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 236, projectNo: 'RA.0236',  name: 'MV CHUGLAM',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 237, projectNo: 'RA.0237',  name: 'MV AUSTIN IV',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 238, projectNo: 'RA.0238',  name: 'MV LAWRENCE',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 239, projectNo: 'RA.0239',  name: 'MV STRAIT ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 240, projectNo: 'RA.0240',  name: 'MV RANILAKSHMI',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 241, projectNo: 'RA.0241',  name: 'MV NALANDA',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 242, projectNo: 'RA.0242',  name: 'MV AUSTIN-III',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 243, projectNo: 'RA.0243',  name: 'MV SINDHU',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 244, projectNo: 'RA.0244',  name: 'MV AUSTIN V',  manager: 'KAPILAN PERUMAL', type: 'Dry Dock'},
+{ sno: 245, projectNo: 'RA.0245',  name: 'MV BADAM',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 246, projectNo: 'RA.0246',  name: 'MV PILOPANJA',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 247, projectNo: 'RA.0247',  name: 'MV HAWABILL',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 248, projectNo: 'RA.0248',  name: 'MV SADDLE',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 249, projectNo: 'RA.0249',  name: 'MV STRAIT ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 250, projectNo: 'RA.0250',  name: 'MV JUHI',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 251, projectNo: 'RA.0251',  name: 'MV KARMATANG',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 252, projectNo: 'RA.0252',  name: 'MV BARATANG',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 253, projectNo: 'RA.0253',  name: 'MV JAL SAHAYAK',  manager: 'VISAKH', type: 'Dry Dock'},
+{ sno: 254, projectNo: 'RA.0254',  name: 'MV MUS',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 255, projectNo: 'RA.0255',  name: 'WB KALAPANI',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 256, projectNo: 'RA.0256',  name: 'MV HORNBILL',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 257, projectNo: 'RA.0257',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 258, projectNo: 'RA.0258',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 259, projectNo: 'RA.0259',  name: 'MV KADAMTALA',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 260, projectNo: 'RA.0260',  name: 'MV HUTBAY',  manager: 'ARUNDAS K', type: 'Dry Dock'},
+{ sno: 261, projectNo: 'RA.0261',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Afloat'},
+{ sno: 262, projectNo: 'RA.0262',  name: 'MV BAMBOOKA',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 263, projectNo: 'RA.0263',  name: 'MV BAMBOOKA',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 264, projectNo: 'RA.0264',  name: 'MV PILOBHABI',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 265, projectNo: 'RA.0265',  name: 'MV DUGONG',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 266, projectNo: 'RA.0266',  name: 'ML MAYA',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 267, projectNo: 'RA.0267',  name: 'MV MOHIT',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 268, projectNo: 'RA.0268',  name: 'MV CHUGLAM',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 269, projectNo: 'RA.0269',  name: 'MV PADAUK',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 270, projectNo: 'RA.0270',  name: 'MV MUS',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 271, projectNo: 'RA.0271',  name: 'MV NORTH BAY',  manager: 'KAPILAN PERUMAL', type: 'Emergency'},
+{ sno: 272, projectNo: 'RA.0272',  name: 'MV PANIGHAT',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 273, projectNo: 'RA.0273',  name: 'MV JAL SAHAYAK',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 274, projectNo: 'RA.0274',  name: 'ML PEEMA',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 275, projectNo: 'RA.0275',  name: 'MV NARCONDAM',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 276, projectNo: 'RA.0276',  name: 'MV KALIGHAT',  manager: 'ANOOP M B', type: 'Afloat'},
+{ sno: 277, projectNo: 'RA.0277',  name: 'WB KALAPANI',  manager: 'ARJUN U', type: 'Dry Dock'},
+{ sno: 278, projectNo: 'RA.0278',  name: 'MV SENTINEL',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 279, projectNo: 'RA.0279',  name: 'MV SPIKE',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 280, projectNo: 'RA.0280',  name: 'OTHER ERT CELL',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 281, projectNo: 'RA.0281',  name: 'ML DURGA PRASAD',  manager: 'KAPILAN PERUMAL', type: 'Dry Dock'},
+{ sno: 282, projectNo: 'RA.0282',  name: 'ML KAMAL',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 283, projectNo: 'RA.0283',  name: 'OTHER DSS - MARINE DOCKYARD GENERAL',  manager: 'JOSEPH M ESTHAPPANU', type: 'General'},
+{ sno: 284, projectNo: 'RA.0284',  name: 'MV RAJHANS',  manager: '', type: 'Running/Routine'},
+{ sno: 285, projectNo: 'RA.0285',  name: 'MV BADAM',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 286, projectNo: 'RA.0286',  name: 'WB WATER BARGE I',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 287, projectNo: 'RA.0287',  name: 'MV MOHIT',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 288, projectNo: 'RA.0288',  name: 'MV PILOMILLOW',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 289, projectNo: 'RA.0289',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 290, projectNo: 'RA.0290',  name: 'MV BARATANG',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 291, projectNo: 'RA.0291',  name: 'MV NALANDA',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 292, projectNo: 'RA.0292',  name: 'MV RANILAKSHMI',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 293, projectNo: 'RA.0293',  name: 'MV STRAIT ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 294, projectNo: 'RA.0294',  name: 'MV CHOULDARI',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 295, projectNo: 'RA.0295',  name: 'MV GALATHIA',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 296, projectNo: 'RA.0296',  name: 'MV NARCONDAM',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 297, projectNo: 'RA.0297',  name: 'MV SENTINEL',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 298, projectNo: 'RA.0298',  name: 'GENERALWORKS',  manager: '', type: 'General'},
+{ sno: 299, projectNo: 'RA.0299',  name: 'MV RANILAKSHMI',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 300, projectNo: 'RA.0300',  name: 'MV STRAIT ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 301, projectNo: 'RA.0301',  name: 'MV NALANDA',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 302, projectNo: 'RA.0302',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 303, projectNo: 'RA.0303',  name: 'MV JOLLY BUOY',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 304, projectNo: 'RA.0304',  name: 'MV LONG ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 305, projectNo: 'RA.0305',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 306, projectNo: 'RA.0306',  name: 'CAT 1',  manager: 'SARUN BABU E B', type: 'CAT-1'},
+{ sno: 307, projectNo: 'RA.0307',  name: 'MV KADAMTALA',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 308, projectNo: 'RA.0308',  name: 'MV CAMPBELL BAY',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 309, projectNo: 'RA.0309',  name: 'MV MUS',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 310, projectNo: 'RA.0310',  name: 'MV BARATANG',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 311, projectNo: 'RA.0311',  name: 'MV NORTH PASSAGE',  manager: 'JOSEPH M ESTHAPPANU', type: 'Running/Routine'},
+{ sno: 312, projectNo: 'RA.0312',  name: 'MV NORTH PASSAGE',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 313, projectNo: 'RA.0313',  name: 'MV BAMBOOKA',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 314, projectNo: 'RA.0314',  name: 'MV SINDHU',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 315, projectNo: 'RA.0315',  name: 'MV SINDHU',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 316, projectNo: 'RA.0316',  name: 'MV PILOMILLOW',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 317, projectNo: 'RA.0317',  name: 'MV BADAM',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 318, projectNo: 'RA.0318',  name: 'MV JAL SAHAYAK',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 319, projectNo: 'RA.0319',  name: 'MV HUTBAY',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 320, projectNo: 'RA.0320',  name: 'MV BAMBOOKA',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 321, projectNo: 'RA.0321',  name: 'MV HUTBAY',  manager: 'SREYAS UB', type: 'Running/Routine'},
+{ sno: 322, projectNo: 'RA.0322',  name: 'MV NORTH BAY',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 323, projectNo: 'RA.0323',  name: 'MV KARMATANG',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 324, projectNo: 'RA.0324',  name: 'MV RAJHANS',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 325, projectNo: 'RA.0325',  name: 'MV PILOBHABI',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 326, projectNo: 'RA.0326',  name: 'MV HORNBILL',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 327, projectNo: 'RA.0327',  name: 'MV PILOPANJA',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 328, projectNo: 'RA.0328',  name: 'MV PANIGHAT',  manager: 'JINU JOY', type: 'Afloat'},
+{ sno: 329, projectNo: 'RA.0329',  name: 'MV BADAM',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 330, projectNo: 'RA.0330',  name: 'MV SINDHU',  manager: 'ANOOP M B', type: 'Afloat'},
+{ sno: 331, projectNo: 'RA.0331',  name: 'MV KALIGHAT',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 332, projectNo: 'RA.0332',  name: 'MV JOLLY BUOY',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 333, projectNo: 'RA.0333',  name: 'MV AUSTIN-III',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 334, projectNo: 'RA.0334',  name: 'MV SHER ALI',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 335, projectNo: 'RA.0335',  name: 'MV PANIGHAT',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 336, projectNo: 'RA.0336',  name: 'MV BARREN',  manager: 'ARJUN U', type: 'Emergency'},
+{ sno: 337, projectNo: 'RA.0337',  name: 'MV LAWRENCE',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 338, projectNo: 'RA.0338',  name: 'MT ANDAMAN',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 339, projectNo: 'RA.0339',  name: 'MV LONG ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 340, projectNo: 'RA.0340',  name: 'MV CHOULDARI',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 341, projectNo: 'RA.0341',  name: 'MV LAPATHY',  manager: 'KAPILAN PERUMAL', type: 'Emergency'},
+{ sno: 342, projectNo: 'RA.0342',  name: 'ML MAYA',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 343, projectNo: 'RA.0343',  name: 'MV SENTINEL',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 344, projectNo: 'RA.0344',  name: 'MV DUGONG',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 345, projectNo: 'RA.0345',  name: 'MV LONG ISLAND',  manager: 'KAPILAN PERUMAL', type: 'Dry Dock'},
+{ sno: 346, projectNo: 'RA.0346',  name: 'MV STRAIT ISLAND',  manager: 'VISAKH', type: 'Dry Dock'},
+{ sno: 347, projectNo: 'RA.0347',  name: 'MV SADDLE',  manager: 'KVVNS SAI VARUN', type: 'Dry Dock'},
+{ sno: 348, projectNo: 'RA.0348',  name: 'MV HORNBILL',  manager: 'SREYAS UB', type: 'Running/Routine'},
+{ sno: 349, projectNo: 'RA.0349',  name: 'MV CHUGLAM',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 350, projectNo: 'RA.0350',  name: 'MV CHUGLAM',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 351, projectNo: 'RA.0351',  name: 'MV PADAUK',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 352, projectNo: 'RA.0352',  name: 'MV PADAUK',  manager: 'SREYAS UB', type: 'Dry Dock'},
+{ sno: 353, projectNo: 'RA.0353',  name: 'MV MUS',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 354, projectNo: 'RA.0354',  name: 'MV AUSTIN IV',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 355, projectNo: 'RA.0355',  name: 'MV KATCHAL',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 356, projectNo: 'RA.0356',  name: 'MV RANICHANGA',  manager: 'KAPILAN PERUMAL', type: 'Emergency'},
+{ sno: 357, projectNo: 'RA.0357',  name: 'MV RANGAT',  manager: 'KVVNS SAI VARUN', type: 'Emergency'},
+{ sno: 358, projectNo: 'RA.0358',  name: 'MT ANGAD',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 359, projectNo: 'RA.0359',  name: 'MV AUSTIN V',  manager: 'KAPILAN PERUMAL', type: 'Emergency'},
+{ sno: 360, projectNo: 'RA.0360',  name: 'MV BHARAT SEEMA',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 361, projectNo: 'RA.0361',  name: 'MV KAMORTA',  manager: 'VISAKH', type: 'Emergency'},
+{ sno: 362, projectNo: 'RA.0362',  name: 'MV NALANDA',  manager: 'ANOOP M B', type: 'Afloat'},
+{ sno: 363, projectNo: 'RA.0363',  name: 'MV ONGE',  manager: 'SREYAS UB', type: 'Emergency'},
+{ sno: 364, projectNo: 'RA.0364',  name: 'MV KATCHAL',  manager: 'JOSEPH M ESTHAPPANU', type: 'Running/Routine'},
+{ sno: 365, projectNo: 'RA.0365',  name: 'MV RANGAT',  manager: 'KVVNS SAI VARUN', type: 'Running/Routine'},
+{ sno: 366, projectNo: 'RA.0366',  name: 'MV KADAMTALA',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 367, projectNo: 'RA.0367',  name: 'MV KADAMTALA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Dry Dock'},
+{ sno: 368, projectNo: 'RA.0368',  name: 'MV SPIKE',  manager: 'JINU JOY', type: 'Running/Routine'},
+{ sno: 369, projectNo: 'RA.0369',  name: 'OTHER DSS - MARINE DOCKYARD GENERAL',  manager: 'KAPILAN PERUMAL', type: 'General'},
+{ sno: 370, projectNo: 'RA.0370',  name: 'MV JUHI',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 371, projectNo: 'RA.0371',  name: 'MV BARATANG',  manager: 'ANOOP M B', type: 'Dry Dock'},
+{ sno: 372, projectNo: 'RA.0372',  name: 'MV SENTINEL',  manager: 'ANOOP M B', type: 'Afloat'},
+{ sno: 373, projectNo: 'RA.0373',  name: 'MV CHOULDARI',  manager: 'ARUNDAS K', type: 'Dry Dock'},
+{ sno: 374, projectNo: 'RA.0374',  name: 'MV KAMORTA',  manager: 'JOSEPH M ESTHAPPANU', type: 'Running/Routine'},
+{ sno: 375, projectNo: 'RA.0375',  name: 'MV KALIGHAT',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 376, projectNo: 'RA.0376',  name: 'MV CHUGLAM',  manager: 'MOHAMMED IRFAN', type: 'Dry Dock'},
+{ sno: 377, projectNo: 'RA.0377',  name: 'MV KATCHAL',  manager: 'SREYAS UB', type: 'Dry Dock'},
+{ sno: 378, projectNo: 'RA.0378',  name: 'ML DURGA PRASAD',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 379, projectNo: 'RA.0379',  name: 'MV MOHIT',  manager: 'KAPILAN PERUMAL', type: 'Emergency'},
+{ sno: 380, projectNo: 'RA.0380',  name: 'MV LONG ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 381, projectNo: 'RA.0381',  name: 'MV JOLLY BUOY',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 382, projectNo: 'RA.0382',  name: 'MV BARATANG',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 383, projectNo: 'RA.0383',  name: 'MV BARATANG',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 384, projectNo: 'RA.0384',  name: 'MV SHOMPEN',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 385, projectNo: 'RA.0385',  name: 'MV KATCHAL',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 386, projectNo: 'RA.0386',  name: 'MV NORTH PASSAGE',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 387, projectNo: 'RA.0387',  name: 'MV PILOMILLOW',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 388, projectNo: 'RA.0388',  name: 'MV LONG ISLAND',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 389, projectNo: 'RA.0389',  name: 'MV RANGAT',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 390, projectNo: 'RA.0390',  name: 'MV RANILAKSHMI',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 391, projectNo: 'RA.0391',  name: 'MV SINDHU',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 392, projectNo: 'RA.0392',  name: 'MV PILOMILLOW',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 393, projectNo: 'RA.0393',  name: 'MV RANICHANGA',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 394, projectNo: 'RA.0394',  name: 'MV SENTINEL',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 395, projectNo: 'RA.0395',  name: 'MV BAMBOOKA',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 396, projectNo: 'RA.0396',  name: 'MV KATCHAL',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 397, projectNo: 'RA.0397',  name: 'MV BAMBOOKA',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 398, projectNo: 'RA.0398',  name: 'MV RANILAKSHMI',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 399, projectNo: 'RA.0399',  name: 'MV JOLLY BUOY',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 400, projectNo: 'RA.0400',  name: 'MV HUTBAY',  manager: 'RICHARD AUGUSTINE', type: 'Running/Routine'},
+{ sno: 401, projectNo: 'RA.0401',  name: 'MV RANGAT',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 402, projectNo: 'RA.0402',  name: 'MV NORTH PASSAGE',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 403, projectNo: 'RA.0403',  name: 'MV RANICHANGA',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 404, projectNo: 'RA.0404',  name: 'MV JOLLY BUOY',  manager: 'JINU JOY', type: 'Dry Dock'},
+{ sno: 405, projectNo: 'RA.0405',  name: 'MV SHOMPEN',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 406, projectNo: 'RA.0406',  name: 'MV SINDHU',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 407, projectNo: 'RA.0407',  name: 'MV HUTBAY',  manager: 'RICHARD AUGUSTINE', type: 'Emergency'},
+{ sno: 408, projectNo: 'RA.0408',  name: 'MT ANDAMAN',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 409, projectNo: 'RA.0409',  name: 'MV KAMORTA',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 410, projectNo: 'RA.0410',  name: 'MV KALIGHAT',  manager: 'ANOOP M B', type: 'Running/Routine'},
+{ sno: 411, projectNo: 'RA.0411',  name: 'MV NALANDA',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 412, projectNo: 'RA.0412',  name: 'MV DUGONG',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 413, projectNo: 'RA.0413',  name: 'DSS MARINE DOCKYARD',  manager: 'JINU JOY', type: 'General'},
+{ sno: 414, projectNo: 'RA.0414',  name: 'MV KAMORTA',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 415, projectNo: 'RA.0415',  name: 'MV KALIGHAT',  manager: 'ANOOP M B', type: 'Emergency'},
+{ sno: 416, projectNo: 'RA.0416',  name: 'MV NALANDA',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 417, projectNo: 'RA.0417',  name: 'MV PILOBHABI',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 418, projectNo: 'RA.0418',  name: 'MV NARCONDAM',  manager: 'ARUNDAS K', type: 'Emergency'},
+{ sno: 419, projectNo: 'RA.0419',  name: 'MV LAPATHY',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 420, projectNo: 'RA.0420',  name: 'MV NORTH BAY',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 421, projectNo: 'RA.0421',  name: 'DSS - MARINE DOCKYARD GENERAL',  manager: 'JINU JOY', type: 'General'},
+{ sno: 422, projectNo: 'RA.0422',  name: 'MV BADAM',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 423, projectNo: 'RA.0423',  name: 'MV RAJHANS',  manager: 'ARUNDAS K', type: 'Emergency'},
+{ sno: 424, projectNo: 'RA.0424',  name: 'MV BADAM',  manager: 'SUJITH S', type: 'Running/Routine'},
+{ sno: 425, projectNo: 'RA.0425',  name: 'ML PEEMA',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 426, projectNo: 'RA.0426',  name: 'WB KALAPANI',  manager: 'JOSEPH M ESTHAPPANU', type: 'Emergency'},
+{ sno: 427, projectNo: 'RA.0427',  name: 'MV SENTINEL',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 428, projectNo: 'RA.0428',  name: 'MV AUSTIN-III',  manager: 'JINU JOY', type: 'Emergency'},
+{ sno: 429, projectNo: 'RA.0429',  name: 'MV STRAIT ISLAND',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 430, projectNo: 'RA.0430',  name: 'MV BHARAT SEEMA',  manager: 'BADRISH KUMAR DIVYA', type: 'Running/Routine'},
+{ sno: 431, projectNo: 'RA.0431',  name: 'MV BHARAT SEEMA',  manager: 'BADRISH KUMAR DIVYA', type: 'Emergency'},
+{ sno: 432, projectNo: 'RA.0432',  name: 'CAT 1',  manager: 'KAPILAN PERUMAL', type: 'CAT-1'},
+{ sno: 433, projectNo: 'RA.0433',  name: 'MV AUSTIN-IV',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 434, projectNo: 'RA.0434',  name: 'MV KARMATANG',  manager: 'SUJITH S', type: 'Emergency'},
+{ sno: 435, projectNo: 'RA.0435',  name: 'MV STRAIT ISLAND',  manager: '', type: 'Running/Routine'},
+{ sno: 436, projectNo: 'RA.0436',  name: 'MV SHOMPEN',  manager: 'SUJITH S', type: 'Dry Dock'},
+{ sno: 437, projectNo: 'RA.0437',  name: 'MV HORNBILL',  manager: '', type: 'Dry Dock'},
+{ sno: 438, projectNo: 'RA.0438',  name: 'MV ONGE',  manager: '', type: 'Emergency'},
+{ sno: 439, projectNo: 'RA.0439',  name: 'ML DURGA PRASAD',  manager: '', type: 'Emergency'},
+{ sno: 440, projectNo: 'RA.0440',  name: 'MV SHER ALI',  manager: '', type: 'Emergency'}  
+
+ ];
+
+function renderTable(data) {
+  const tbody = document.querySelector('#projectTable tbody');
+  tbody.innerHTML = '';
+
+  data.forEach(project => {
+    const row = `
+      <tr>
+        <td>${project.sno}</td>
+        <td>${project.projectNo}</td>
+        <td>${project.name}</td>
+        <td>${project.manager || '-'}</td>
+        <td><span class="badge ${project.type.replace(/\//g, '').replace(/\s/g, '')}">${project.type}</span></td>
+      </tr>
+    `;
+
+    tbody.innerHTML += row;
+  });
+}
+
+renderTable(projects);
+
+const totalProjects = projects.length;
+const emergencyProjects = projects.filter(p => p.type === 'Emergency').length;
+const runningProjects = projects.filter(p => p.type === 'Running/Routine').length;
+const afloatProjects = projects.filter(p => p.type === 'Afloat').length;
+const cat1Projects = projects.filter(p => p.type === 'Cat1').length;
+const dryDockProjects = projects.filter(p => p.type === 'Dry Dock').length;
+
+document.getElementById('totalProjects').textContent = totalProjects;
+document.getElementById('emergencyProjects').textContent = emergencyProjects;
+document.getElementById('runningProjects').textContent = runningProjects;
+document.getElementById('afloatProjects').textContent = afloatProjects;
+document.getElementById('cat1Projects').textContent = cat1Projects;
+document.getElementById('dryDockProjects').textContent = dryDockProjects;
+
+const typeCounts = {};
+projects.forEach(p => {
+  typeCounts[p.type] = (typeCounts[p.type] || 0) + 1;
+});
+
+new Chart(document.getElementById('typeChart'), {
+  type: 'pie',
+  data: {
+    labels: Object.keys(typeCounts),
+    datasets: [{
+      data: Object.values(typeCounts)
+    }]
+  }
+});
+
+const managerCounts = {};
+projects.forEach(p => {
+  const manager = p.manager || 'Unassigned';
+  managerCounts[manager] = (managerCounts[manager] || 0) + 1;
+});
+
+new Chart(document.getElementById('managerChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(managerCounts),
+    datasets: [{
+      label: 'Projects',
+      data: Object.values(managerCounts)
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: {
+        beginAtZero: true
+      }
+    }
+  }
+});
+
+const searchInput = document.getElementById('searchInput');
+searchInput.addEventListener('keyup', function() {
+  const value = this.value.toLowerCase();
+
+  const filtered = projects.filter(project =>
+    project.projectNo.toLowerCase().includes(value) ||
+    project.name.toLowerCase().includes(value) ||
+    (project.manager || '').toLowerCase().includes(value) ||
+    project.type.toLowerCase().includes(value)
+  );
+
+  renderTable(filtered);
+});
+</script>
+
+</body>
+</html>
